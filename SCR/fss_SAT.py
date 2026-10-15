@@ -198,7 +198,7 @@ def fss_threshold(fcst, obs, t1, t2, windows, percentiles=False, threshold_mode=
             num_t[jj], den_t[jj], fss_t[jj] = fss(fcst, obs, window,
                                                     fcst_cache=mod_bin, obs_cache=obs_bin,
                                                     threshold_mode=threshold_mode)
-        ovest_val = (np.sum(fcst > t1) - np.sum(obs > t1)) / fcst.size
+        n_points = fcst.size
     else:
         # ── missing-data path (per-window valid-point weighting) ──
         t1o = np.nanpercentile(obs, t1) if percentiles else t1
@@ -213,9 +213,10 @@ def fss_threshold(fcst, obs, t1, t2, windows, percentiles=False, threshold_mode=
                                                     fcst_cache=mod_bin, obs_cache=obs_bin,
                                                     threshold_mode=threshold_mode,
                                                     invalid_cache=invalid_sat)
-        nvalid = mask.sum()
-        with np.errstate(invalid='ignore'):
-            ovest_val = (np.sum((fcst > t1f) & mask) - np.sum((obs > t1o) & mask)) / nvalid
+        n_points = mask.sum()
+    # overestimation of the event area, the last entry of a summed area table is the event count
+    with np.errstate(invalid='ignore'):
+        ovest_val = (mod_bin[-1, -1] - obs_bin[-1, -1]) / n_points
     if percentiles:
         ovest_val = np.nan  # the percentiles give both fields the same area
 
@@ -278,7 +279,7 @@ def fss_threshold_eps(fcst, obs, t1, t2, windows, percentiles=False, threshold_m
             num_t[jj], den_t[jj], fss_t[jj] = fss(fcst, obs, window,
                                                     fcst_cache=mod_bin, obs_cache=obs_bin,
                                                     threshold_mode=threshold_mode)
-        ovest_val = (np.sum(fcst > t1) - np.sum(obs > t1)) / fcst.size
+        n_points = obs.size
     else:
         # ── missing-data path (per-window valid-point weighting) ──
         # A grid point counts when obs is valid AND at least one member is valid.
@@ -314,7 +315,10 @@ def fss_threshold_eps(fcst, obs, t1, t2, windows, percentiles=False, threshold_m
                                                     fcst_cache=mod_bin, obs_cache=obs_bin,
                                                     threshold_mode=threshold_mode,
                                                     invalid_cache=invalid_sat)
-        ovest_val = (p_f.sum() - obs_b.sum()) / mask.sum()
+        n_points = mask.sum()
+    # overestimation of the event area, the forecast event count is the ensemble mean
+    with np.errstate(invalid='ignore'):
+        ovest_val = (mod_bin[-1, -1] - obs_bin[-1, -1]) / n_points
     if percentiles:
         ovest_val = np.nan  # the percentiles give both fields the same area
 

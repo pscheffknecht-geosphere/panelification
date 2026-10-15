@@ -282,6 +282,55 @@ class TestFssThreshold:
             assert np.isnan(result[3]).all()
             assert np.isfinite(result[2]).all()
 
+    @staticmethod
+    def _event(field, mode, t1, t2, tolerance=0.1):
+        with np.errstate(invalid='ignore'):
+            return {"over": field > t1, "under": field <= t1,
+                    "between": (field > t1) & (field <= t2),
+                    "tolerance": (field > (1. - tolerance) * t1) & (field <= (1. + tolerance) * t1)}[mode]
+
+    @staticmethod
+    def _with_gap(field):
+        field = field.copy()
+        field[:10, :20] = np.nan
+        return field
+
+    @pytest.mark.parametrize("mode", ["over", "under", "between", "tolerance"])
+    @pytest.mark.parametrize("gap", [False, True])
+    def test_overestimation_of_event_area(self, small_fields, mode, gap):
+        """ forecast minus observed area of the event of the threshold mode, per valid point """
+        obs, fcst = small_fields
+        fcst = 1.3 * fcst
+        if gap:
+            obs = self._with_gap(obs)
+        valid = ~np.isnan(obs)
+        t1, t2 = 5., 20.
+        result = fss_SAT.fss_threshold(fcst, obs, t1, t2, np.array([5]), threshold_mode=mode)
+        expected = (np.sum(self._event(fcst, mode, t1, t2) & valid)
+                    - np.sum(self._event(obs, mode, t1, t2) & valid)) / valid.sum()
+        assert expected != 0.
+        assert result[3][0] == pytest.approx(expected)
+
+    def test_overestimation_sign_follows_event(self, small_fields):
+        """ a wetter forecast overestimates the area over the threshold and underestimates the area under it """
+        obs, _ = small_fields
+        over = fss_SAT.fss_threshold(2. * obs, obs, 5., None, np.array([5]))[3][0]
+        under = fss_SAT.fss_threshold(2. * obs, obs, 5., None, np.array([5]), threshold_mode="under")[3][0]
+        assert over > 0.
+        assert under == pytest.approx(-over)
+
+    @pytest.mark.parametrize("gap", [False, True])
+    def test_eps_overestimation(self, small_fields, gap):
+        """ ensemble mean event area minus observed event area, per valid point """
+        obs, fcst = small_fields
+        members = np.stack([fcst, 1.3 * fcst, np.roll(fcst, 3, axis=1)])
+        if gap:
+            obs = self._with_gap(obs)
+        valid = ~np.isnan(obs)
+        result = fss_SAT.fss_threshold_eps(members, obs, 5., None, np.array([5]))
+        expected = (np.mean(members > 5., axis=0)[valid].sum() - np.sum(obs[valid] > 5.)) / valid.sum()
+        assert result[3][0] == pytest.approx(expected)
+
 
 # =====================================================================
 # fss_cumsum_frame
