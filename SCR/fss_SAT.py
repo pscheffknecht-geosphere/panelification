@@ -18,31 +18,26 @@ def compute_integral_table(field):
 
 def integral_filter(field, n):
     """
-    Fast summed area table version of the sliding accumulator.
+    Sums over n x n windows from a summed area table.
 
-    Uses np.pad with edge replication + contiguous slicing instead of
-    mgrid/clip/fancy-indexing.  Boundary clamping behaviour is identical
-    to the original implementation.
+    The window of point i covers i - (n-1)//2 ... i + n//2 along each axis,
+    centred for odd n, half a point off-centre for even n. Points outside
+    the field count as 0.
 
-    :param field: nd-array of binary hits/misses (2D or 3D).
+    :param field: nd-array, summed area table (compute_integral_table) of the
+        binary hits/misses (2D or 3D).
     :param n: window size.
     """
-    w = n // 2
-    if w < 1:
-        return field
-
+    lo, hi = (n - 1) // 2, n // 2
     rows, cols = field.shape[-2], field.shape[-1]
-    D = 2 * w
+    lead = [(0, 0)] * (field.ndim - 2)
 
-    # Pad with edge values so clamped lookups become simple slicing
-    if field.ndim == 2:
-        p = np.pad(field, w, mode='edge')
-        return (p[D:D+rows, D:D+cols] + p[:rows, :cols]
-              - p[:rows, D:D+cols] - p[D:D+rows, :cols])
-    else:  # 3D
-        p = np.pad(field, ((0, 0), (w, w), (w, w)), mode='edge')
-        return (p[:, D:D+rows, D:D+cols] + p[:, :rows, :cols]
-              - p[:, :rows, D:D+cols] - p[:, D:D+rows, :cols])
+    # p[k] = sum over the rows (columns) before k: a zero row and column in
+    # front, then edge padding so the clamped lookups become simple slicing
+    p = np.pad(field, lead + [(lo + 1, 0), (lo + 1, 0)])
+    p = np.pad(p, lead + [(0, hi), (0, hi)], mode='edge')
+    return (p[..., n:n+rows, n:n+cols] + p[..., :rows, :cols]
+          - p[..., :rows, n:n+cols] - p[..., n:n+rows, :cols])
 
 
 def _fss_score(fhat, ohat, inv_area_sq):
@@ -111,15 +106,14 @@ def fss(fcst, obs, window, fcst_cache, obs_cache, threshold_mode="over", invalid
     fhat = integral_filter(fcst_cache, window)
     ohat = integral_filter(obs_cache, window)
 
-    w = window // 2
+    area = float(window) ** 2
 
     if invalid_cache is not None:
         # Valid count = full window area minus the missing points it contains.
-        area = (2.0 * w + 1.0) ** 2
         C = area - integral_filter(invalid_cache, window)
         return _fss_score_masked(fhat, ohat, C)
 
-    inv_area_sq = 1.0 / (2.0 * w + 1.0) ** 4   # (inv_window_area)^2
+    inv_area_sq = 1.0 / area ** 2   # (inv_window_area)^2
 
     return _fss_score(fhat, ohat, inv_area_sq)
 
@@ -459,9 +453,7 @@ class CWFSS:
                     mod_bin = compute_integral_table((self._binarise(fcst, t) & mask).astype(float))
                 Sf = integral_filter(mod_bin, w)
                 So = integral_filter(obs_bin, w)
-                ww = w // 2
-                area = (2.0 * ww + 1.0) ** 2
-                C = area - integral_filter(invalid_sat, w)
+                C = float(w) ** 2 - integral_filter(invalid_sat, w)
                 self.numerators[N], self.denominators[N], self.values[N] = \
                     _fss_score_masked(Sf, So, C)
 

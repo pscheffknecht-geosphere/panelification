@@ -54,11 +54,24 @@ class TestComputeIntegralTable:
 class TestIntegralFilter:
 
     def test_window_1_identity(self):
-        """Window size 1 (w=0) should return the input unchanged."""
+        """Window size 1 gives back the field itself."""
         field = np.random.default_rng(42).random((8, 8))
         sat = fss_SAT.compute_integral_table(field)
         result = fss_SAT.integral_filter(sat, 1)
-        np.testing.assert_array_almost_equal(result, sat)
+        np.testing.assert_array_almost_equal(result, field)
+
+    @pytest.mark.parametrize("n", [2, 3, 4, 5, 10, 11])
+    def test_window_sums(self, n):
+        """Sums over the n x n windows i - (n-1)//2 ... i + n//2, 2D and 3D."""
+        field = np.random.default_rng(n).random((3, 13, 17))
+        result = fss_SAT.integral_filter(fss_SAT.compute_integral_table(field), n)
+        lo, hi = (n - 1) // 2, n // 2
+        for i in range(13):
+            for j in range(17):
+                expected = field[:, max(i - lo, 0):i + hi + 1, max(j - lo, 0):j + hi + 1].sum(axis=(1, 2))
+                np.testing.assert_allclose(result[:, i, j], expected)
+        result_2d = fss_SAT.integral_filter(fss_SAT.compute_integral_table(field[0]), n)
+        np.testing.assert_allclose(result_2d, result[0])
 
     def test_uniform_field_interior(self):
         """Interior of uniform field filtered should be constant."""
@@ -70,8 +83,8 @@ class TestIntegralFilter:
         assert np.allclose(interior, interior[0, 0])
 
     def test_symmetry(self):
-        """Symmetric input should produce symmetric output."""
-        n = 32
+        """Symmetric input should produce symmetric output (odd window, point in the centre)."""
+        n = 33
         field = np.zeros((n, n))
         field[n // 2, n // 2] = 1.0
         sat = fss_SAT.compute_integral_table(field)
@@ -601,19 +614,20 @@ class TestCWFSSMissingData:
 # =====================================================================
 
 def _brute_force_fss(fcst, obs, threshold, n):
-    """FSS by direct window sums: the window of size n (odd) is centred on each
-    point, points outside the field count as dry, missing points (NaN in either
-    field) are left out and each window is weighted by its number of valid points."""
+    """FSS by direct window sums: the n x n window of point i covers
+    i - (n-1)//2 ... i + n//2, points outside the field count as dry, missing
+    points (NaN in either field) are left out and each window is weighted by
+    its number of valid points."""
     valid = ~(np.isnan(fcst) | np.isnan(obs))
     with np.errstate(invalid='ignore'):
         fb = ((fcst > threshold) & valid).astype(float)
         ob = ((obs > threshold) & valid).astype(float)
     ny, nx = fb.shape
-    w = n // 2
+    lo, hi = (n - 1) // 2, n // 2
     num = den = weight = 0.
     for i in range(ny):
         for j in range(nx):
-            box = (slice(max(i - w, 0), i + w + 1), slice(max(j - w, 0), j + w + 1))
+            box = (slice(max(i - lo, 0), i + hi + 1), slice(max(j - lo, 0), j + hi + 1))
             c = n * n - np.sum(~valid[box])
             if c == 0:
                 continue
@@ -642,27 +656,19 @@ class TestBruteForceReference:
             actual = (num.values[0, jj], den.values[0, jj], score.values[0, jj])
             np.testing.assert_allclose(actual, expected, rtol=1e-12, err_msg=f"window {n}")
 
-    @pytest.mark.xfail(strict=True, reason="window 1 returns the integral table instead of the binary field")
     def test_window_1(self):
         self._check(*self._random_fields(0), [1])
 
-    @pytest.mark.xfail(strict=True, reason="bug: window n covers 2*(n//2) points")
-    def test_odd_windows_away_from_first_row_and_column(self):
-        """No rain in row 0 and column 0, so only the window width matters."""
-        fcst, obs = self._random_fields(1)
-        for field in (fcst, obs):
-            field[0, :] = field[:, 0] = 0.
-        self._check(fcst, obs, [3, 5, 7, 11])
+    def test_windows(self):
+        self._check(*self._random_fields(1), [2, 3, 5, 7, 10, 11])
 
-    @pytest.mark.xfail(strict=True, reason="bugs: window n covers 2*(n//2) points, first row and column never counted")
-    def test_odd_windows_with_missing_data(self):
+    def test_windows_with_missing_data(self):
         fcst, obs = self._random_fields(2)
         rng = np.random.default_rng(3)
         fcst[rng.random(fcst.shape) < 0.1] = np.nan
         obs[:6, 20:] = np.nan
-        self._check(fcst, obs, [3, 5, 7, 11])
+        self._check(fcst, obs, [2, 3, 5, 7, 10, 11])
 
-    @pytest.mark.xfail(strict=True, reason="bug: first row and column never counted")
     @pytest.mark.parametrize("window", [3, 10, 11])
     def test_rain_only_in_first_row_and_column(self, window):
         """Observed rain against a dry forecast gives FSS 0, for any window convention."""
