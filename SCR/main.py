@@ -187,8 +187,6 @@ def parse_arguments():
     parser.add_argument('--save_native', nargs='?', default=False, const=True, type=str2bool,
         help = 'with --save, also store the fields on their native grids')
     parser.add_argument('--fss_mode', type=str, default='ranks')
-    parser.add_argument('--fss_calc_mode', type=str, default='same')
-    parser.add_argument('--fss_method', type=str, default='default')
     parser.add_argument('--fss_threshold_mode', type=str, default='over',
         choices=['over', 'under', 'between', 'tolerance'],
         help = 'Threshold mode for FSS binarisation (default: over)')
@@ -398,8 +396,6 @@ def main():
                 sim["lat_resampled"] = _lat
                 sim["precip_data_resampled"] = _data
             # austria_mask.mask_data_list_to_austria(data_list)
-            if args.fss_calc_mode != "same" and args.fss_method != "legacy":
-                logging.warning(f"--fss_calc_mode was set to {args.fss_calc_mode}, this is ignored unless --fss_method is set to legacy!")
             Parallel(n_jobs=args.threads,backend='threading')(delayed(scoring.calc_scores)(sim, data_list[0], args) for sim in data_list[1:])
             scoring.rank_scores(data_list)
             if args.sorting not in ('model', 'default', 'init'):

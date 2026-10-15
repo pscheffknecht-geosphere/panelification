@@ -27,7 +27,7 @@ from paths import PAN_DIR_SCORES, PAN_DIR_SCR
 import logging
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION = "1.1"
+SCHEMA_VERSION = "1.2"
 
 SCORE_DIMS = ("valid_time", "conf", "subdomain", "lead_hours")
 
@@ -239,8 +239,6 @@ def run_attrs(start_date, end_date, subdomain, args):
         "accumulation_hours": args.duration,
         "valid_start": start_date.isoformat(),
         "valid_end": end_date.isoformat(),
-        "fss_method": getattr(args, "fss_method", None),
-        "fss_calc_mode": getattr(args, "fss_calc_mode", None),
         "fss_threshold_mode": getattr(args, "fss_threshold_mode", "over"),
         "fss_tolerance": getattr(args, "fss_tolerance", None),
         "fix_nans": getattr(args, "fix_nans", None),

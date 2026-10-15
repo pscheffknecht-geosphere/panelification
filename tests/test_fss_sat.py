@@ -597,3 +597,80 @@ class TestCWFSSMissingData:
                                window_limits=[3, 30])
         assert np.isfinite(cwfss.tmin) and np.isfinite(cwfss.tmax)
         assert np.isfinite(cwfss.cwfss)
+
+
+# =====================================================================
+# brute-force reference
+# =====================================================================
+
+def _brute_force_fss(fcst, obs, threshold, n):
+    """FSS by direct window sums: the window of size n (odd) is centred on each
+    point, points outside the field count as dry, missing points (NaN in either
+    field) are left out and each window is weighted by its number of valid points."""
+    valid = ~(np.isnan(fcst) | np.isnan(obs))
+    with np.errstate(invalid='ignore'):
+        fb = ((fcst > threshold) & valid).astype(float)
+        ob = ((obs > threshold) & valid).astype(float)
+    ny, nx = fb.shape
+    w = n // 2
+    num = den = weight = 0.
+    for i in range(ny):
+        for j in range(nx):
+            box = (slice(max(i - w, 0), i + w + 1), slice(max(j - w, 0), j + w + 1))
+            c = n * n - np.sum(~valid[box])
+            if c == 0:
+                continue
+            sf, so = fb[box].sum(), ob[box].sum()
+            num += (sf - so) ** 2 / c
+            den += (sf ** 2 + so ** 2) / c
+            weight += c
+    return num / weight, den / weight, (1. - num / den if den > 0 else np.nan)
+
+
+class TestBruteForceReference:
+
+    THRESHOLD = 1.
+
+    @staticmethod
+    def _random_fields(seed, shape=(30, 34), wet=0.3):
+        rng = np.random.default_rng(seed)
+        obs = np.where(rng.random(shape) < wet, 5., 0.)
+        fcst = np.where(rng.random(shape) < wet, 5., 0.)
+        return fcst, obs
+
+    def _check(self, fcst, obs, windows):
+        num, den, score, _ = fss_SAT.fss_cumsum_frame(fcst, obs, [(w, w) for w in windows], [self.THRESHOLD])
+        for jj, n in enumerate(windows):
+            expected = _brute_force_fss(fcst, obs, self.THRESHOLD, n)
+            actual = (num.values[0, jj], den.values[0, jj], score.values[0, jj])
+            np.testing.assert_allclose(actual, expected, rtol=1e-12, err_msg=f"window {n}")
+
+    @pytest.mark.xfail(strict=True, reason="window 1 returns the integral table instead of the binary field")
+    def test_window_1(self):
+        self._check(*self._random_fields(0), [1])
+
+    @pytest.mark.xfail(strict=True, reason="bug: window n covers 2*(n//2) points")
+    def test_odd_windows_away_from_first_row_and_column(self):
+        """No rain in row 0 and column 0, so only the window width matters."""
+        fcst, obs = self._random_fields(1)
+        for field in (fcst, obs):
+            field[0, :] = field[:, 0] = 0.
+        self._check(fcst, obs, [3, 5, 7, 11])
+
+    @pytest.mark.xfail(strict=True, reason="bugs: window n covers 2*(n//2) points, first row and column never counted")
+    def test_odd_windows_with_missing_data(self):
+        fcst, obs = self._random_fields(2)
+        rng = np.random.default_rng(3)
+        fcst[rng.random(fcst.shape) < 0.1] = np.nan
+        obs[:6, 20:] = np.nan
+        self._check(fcst, obs, [3, 5, 7, 11])
+
+    @pytest.mark.xfail(strict=True, reason="bug: first row and column never counted")
+    @pytest.mark.parametrize("window", [3, 10, 11])
+    def test_rain_only_in_first_row_and_column(self, window):
+        """Observed rain against a dry forecast gives FSS 0, for any window convention."""
+        obs = np.zeros((30, 34))
+        obs[0, :] = obs[:, 0] = 5.
+        fcst = np.zeros_like(obs)
+        _, _, score, _ = fss_SAT.fss_cumsum_frame(fcst, obs, [(window, window)], [self.THRESHOLD])
+        assert score.values[0, 0] == 0.

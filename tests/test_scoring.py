@@ -109,26 +109,10 @@ class TestPrepWindows:
 
     def test_basic_shape(self):
         ww = [10, 20, 30]
-        result = scoring.prep_windows(ww, "normal", 100, 100)
+        result = scoring.prep_windows(ww)
         assert result.shape == (3, 2)
         np.testing.assert_array_equal(result[:, 0], [10, 20, 30])
         np.testing.assert_array_equal(result[:, 1], [10, 20, 30])
-
-    def test_valid_adaptive_clamps_legacy(self):
-        ww = [10, 200, 500]
-        result = scoring.prep_windows(ww, "valid_adaptive", 100, 80, fss_method="legacy")
-        # 200 > ny=80 → clamped to 80; 200 > nx=100 → clamped to 100
-        assert result[1, 0] == 80   # ny
-        assert result[1, 1] == 100  # nx
-        assert result[2, 0] == 80
-        assert result[2, 1] == 100
-
-    def test_valid_adaptive_no_clamp_sat(self):
-        """ the SAT method handles windows larger than the field, they are not clipped """
-        ww = [10, 200, 500]
-        result = scoring.prep_windows(ww, "valid_adaptive", 100, 80)
-        np.testing.assert_array_equal(result[:, 0], ww)
-        np.testing.assert_array_equal(result[:, 1], ww)
 
 
 # =====================================================================
@@ -342,17 +326,15 @@ class TestRankScores:
 
 class TestFssD90:
 
-    def test_zero_fields_returns_nan(self, make_test_args):
-        args = make_test_args()
+    def test_zero_fields_returns_nan(self):
         z = np.zeros((64, 64))
-        result = scoring.fss_d90(z, z, args)
+        result = scoring.fss_d90(z, z)
         assert np.isnan(result)
 
-    def test_identical_fields_returns_zero(self, make_test_args, small_fields):
+    def test_identical_fields_returns_zero(self, small_fields):
         """Identical fields with non-trivial structure should give d90=0."""
-        args = make_test_args()
         obs, _ = small_fields
-        result = scoring.fss_d90(obs, obs, args)
+        result = scoring.fss_d90(obs, obs)
         # surplus is zero for identical fields → d90 should be 0 or NaN
         assert result == 0.0 or np.isnan(result)
 
@@ -369,122 +351,81 @@ class TestFssD90:
         so the p90 area of the jointly valid points cannot fall into the tail """
         return np.where(field < limit, 0., field)
 
-    def test_all_nan_obs_returns_nan(self, make_test_args, small_fields):
-        args = make_test_args()
+    def test_all_nan_obs_returns_nan(self, small_fields):
         _, fcst = small_fields
-        result = scoring.fss_d90(fcst, np.full_like(fcst, np.nan), args)
+        result = scoring.fss_d90(fcst, np.full_like(fcst, np.nan))
         assert np.isnan(result)
 
-    def test_all_nan_model_returns_nan(self, make_test_args, small_fields):
-        args = make_test_args()
+    def test_all_nan_model_returns_nan(self, small_fields):
         obs, _ = small_fields
-        result = scoring.fss_d90(np.full_like(obs, np.nan), obs, args)
+        result = scoring.fss_d90(np.full_like(obs, np.nan), obs)
         assert np.isnan(result)
 
-    def test_model_intense_only_in_unobserved_returns_nan(self, make_test_args):
+    def test_model_intense_only_in_unobserved_returns_nan(self):
         """Intense forecast precip located only where the obs is unobserved must
         be discarded (the obs_unobserved masking), leaving no model events."""
-        args = make_test_args()
         ny = nx = 64
         obs = self._gauss(ny, nx, 40, 40)   # obs precip in the lower-right
         obs[:25, :25] = np.nan              # upper-left corner unobserved
         mod = self._dry(self._gauss(ny, nx, 8, 8, s=3.0, a=100.0))  # forecast only in corner
-        result = scoring.fss_d90(mod, obs, args)
+        result = scoring.fss_d90(mod, obs)
         assert np.isnan(result)
 
-    def test_nan_gap_far_from_precip_matches_clean(self, make_test_args):
+    def test_nan_gap_far_from_precip_matches_clean(self):
         """A coverage gap away from the precipitation should barely change d90
         (nanpercentile path), not collapse it to a degenerate sentinel."""
-        args = make_test_args()
         ny = nx = 128
         obs = self._gauss(ny, nx, 64, 64)
         mod = self._gauss(ny, nx, 80, 64)   # shifted 16 px east
-        clean = scoring.fss_d90(mod.copy(), obs.copy(), args)
+        clean = scoring.fss_d90(mod.copy(), obs.copy())
         obs_gap = obs.copy()
         obs_gap[:20, :20] = np.nan          # gap far from both blobs
-        gapped = scoring.fss_d90(mod.copy(), obs_gap, args)
+        gapped = scoring.fss_d90(mod.copy(), obs_gap)
         assert np.isfinite(clean) and np.isfinite(gapped)
         assert gapped == pytest.approx(clean, rel=0.05)
 
-    def test_obs_intense_only_where_model_missing_returns_nan(self, make_test_args):
+    def test_obs_intense_only_where_model_missing_returns_nan(self):
         """Intense observed precip located only where the model is missing (outside
         the model domain) must be discarded, leaving no observed events."""
-        args = make_test_args()
         ny = nx = 64
         mod = self._gauss(ny, nx, 40, 40)   # forecast precip in the lower-right
         mod[:25, :25] = np.nan              # upper-left corner outside the model domain
         obs = self._dry(self._gauss(ny, nx, 8, 8, s=3.0, a=100.0))  # observed only in that corner
-        result = scoring.fss_d90(mod, obs, args)
+        result = scoring.fss_d90(mod, obs)
         assert np.isnan(result)
 
-    @pytest.mark.parametrize("fss_method", ["default", "legacy"])
-    def test_model_gap_far_from_precip_matches_clean(self, make_test_args, fss_method):
+    def test_model_gap_far_from_precip_matches_clean(self):
         """A model gap away from the precipitation should barely change d90."""
-        args = make_test_args(fss_method=fss_method)
         ny = nx = 128
         obs = self._gauss(ny, nx, 64, 64)
         mod = self._gauss(ny, nx, 80, 64)   # shifted 16 px east
-        clean = scoring.fss_d90(mod.copy(), obs.copy(), args)
+        clean = scoring.fss_d90(mod.copy(), obs.copy())
         mod_gap = mod.copy()
         mod_gap[:20, :20] = np.nan          # gap far from both blobs
-        gapped = scoring.fss_d90(mod_gap, obs.copy(), args)
+        gapped = scoring.fss_d90(mod_gap, obs.copy())
         assert np.isfinite(clean) and np.isfinite(gapped)
         assert gapped == pytest.approx(clean, rel=0.05)
 
     @pytest.mark.parametrize("dry_field", ["obs", "mod"])
-    def test_mostly_dry_field_returns_nan(self, make_test_args, dry_field):
+    def test_mostly_dry_field_returns_nan(self, dry_field):
         """With more than 90 % dry points the p90 threshold equals the field
         minimum and every point would count as intense, in either field."""
-        args = make_test_args()
         ny = nx = 128
         small = self._dry(self._gauss(ny, nx, 64, 64, s=5.0))   # well below 10 % wet
         large = self._dry(self._gauss(ny, nx, 70, 64, s=30.0))  # mostly wet
         assert np.mean(small > 0) < 0.1 < np.mean(large > 0)
         obs, mod = (small, large) if dry_field == "obs" else (large, small)
-        assert np.isnan(scoring.fss_d90(mod, obs, args))
+        assert np.isnan(scoring.fss_d90(mod, obs))
 
-    @pytest.mark.parametrize("fss_method", ["default", "legacy"])
-    def test_valid_adaptive_mode(self, make_test_args, fss_method):
-        """d90 follows --fss_calc_mode, valid_adaptive works for both FSS methods."""
-        args = make_test_args(fss_method=fss_method, fss_calc_mode="valid_adaptive")
-        ny, nx = 96, 160
-        obs = self._gauss(ny, nx, 70, 48)
-        mod = self._gauss(ny, nx, 86, 48)
-        assert np.isfinite(scoring.fss_d90(mod, obs, args))
-
-    @pytest.mark.parametrize("fss_method, func", [("default", "fss_SAT.fss_cumsum_frame"),
-                                                  ("legacy", "fss_FFT.fss_frame")])
-    def test_valid_adaptive_windows(self, make_test_args, fss_method, func):
-        """With the legacy FFT method windows larger than the field are clipped to ny
-        along y and nx along x, the SAT method gets them unclipped."""
-        args = make_test_args(fss_method=fss_method, fss_calc_mode="valid_adaptive")
-        ny, nx = 96, 160
-        calls = []
-        module, name = func.split(".")
-        original = getattr(scoring, module).__dict__[name]
-        def record(fcst, obs, windows, levels, **kwargs):
-            calls.append((windows, kwargs["mode"]))
-            return original(fcst, obs, windows, levels, **kwargs)
-        with patch(f"scoring.{func}", side_effect=record):
-            scoring.fss_d90(self._gauss(ny, nx, 86, 48), self._gauss(ny, nx, 70, 48), args)
-        windows, mode = calls[0]
-        assert mode == "valid"
-        if fss_method == "legacy":
-            assert windows[:, 0].max() == ny
-            assert windows[:, 1].max() == nx
-        else:
-            assert windows[:, 0].max() == windows[:, 1].max() == 701
-
-    def test_gaps_in_both_fields_are_symmetric(self, make_test_args):
+    def test_gaps_in_both_fields_are_symmetric(self):
         """The same gap gives the same d90 whether it is in the obs or the model."""
-        args = make_test_args()
         ny = nx = 128
         obs = self._gauss(ny, nx, 64, 64)
         mod = self._gauss(ny, nx, 80, 64)
         obs_gap, mod_gap = obs.copy(), mod.copy()
         obs_gap[:, :30] = np.nan
         mod_gap[:, :30] = np.nan
-        assert scoring.fss_d90(mod.copy(), obs_gap, args) == scoring.fss_d90(mod_gap, obs.copy(), args)
+        assert scoring.fss_d90(mod.copy(), obs_gap) == scoring.fss_d90(mod_gap, obs.copy())
 
 
 # =====================================================================

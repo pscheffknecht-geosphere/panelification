@@ -74,8 +74,6 @@ def make_test_args():
         defaults = dict(
             parameter="precip",
             d_windows=[],
-            fss_calc_mode="same",
-            fss_method="default",
             duration=1,
             name="TEST_",
             mode="normal",

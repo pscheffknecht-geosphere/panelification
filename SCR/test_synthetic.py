@@ -86,8 +86,6 @@ def make_args(region, **overrides):
         # scoring
         parameter="precip",
         d_windows=[],
-        fss_calc_mode="same",
-        fss_method="default",
         duration=1,
         name="TEST_",
         mode="normal",

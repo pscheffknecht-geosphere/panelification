@@ -2,7 +2,6 @@ import numpy as np
 import copy
 import os
 import pandas as pd
-import fss_FFT
 import fss_SAT
 import parameter_settings
 import general_settings
@@ -392,16 +391,9 @@ def zero_percentiles(fcst, obs, percs):
                 if np.nanpercentile(np.copy(fcst), p) == 0. or np.nanpercentile(np.copy(obs), p) == 0.]
 
 
-def prep_windows(ww, mode, nx, ny, fss_method="default"):
-    """ (y, x) window sizes. With the legacy FFT method and mode valid_adaptive, windows
-    larger than the field are clipped to it, the SAT method handles any window size """
-    clip = mode == 'valid_adaptive' and fss_method == 'legacy'
-    windows_shape = (len(ww), 2)
-    windows_ret = np.zeros(windows_shape, dtype=int)
-    for idx, w in enumerate(ww):
-        windows_ret[idx, 0] = ny if clip and w > ny else w
-        windows_ret[idx, 1] = nx if clip and w > nx else w
-    return windows_ret
+def prep_windows(ww):
+    """ (y, x) window sizes """
+    return np.array([(w, w) for w in ww], dtype=int).reshape(len(ww), 2)
         
 def calc_scores(sim, obs, args):
     """
@@ -416,12 +408,7 @@ def calc_scores(sim, obs, args):
     levels = parameter_settings.get_fss_thresholds(args)
     windows = parameter_settings.get_windows(args)
 
-    ny, nx = sim["precip_data_resampled"].shape
-    windows = prep_windows(windows, args.fss_calc_mode, nx, ny, args.fss_method)
-    fss_calc_func = fss_SAT.fss_cumsum_frame
-    if args.fss_method == 'legacy':
-        logger.info("FSS method is set to legacy, using old FFT approximation!")
-        fss_calc_func = fss_FFT.fss_frame
+    windows = prep_windows(windows)
     thresholds = []
     thresholds_percs = []
     for level in levels:
@@ -457,16 +444,16 @@ def calc_scores(sim, obs, args):
                          100.0 * (1.0 - n_valid / _mod.size))
     threshold_mode = getattr(args, 'fss_threshold_mode', 'over')
     tolerance = getattr(args, 'fss_tolerance', 0.1)
-    fss_num, fss_den, fss, ovest = fss_calc_func(
+    fss_num, fss_den, fss, ovest = fss_SAT.fss_cumsum_frame(
         sim["precip_data_resampled"],
         obs["precip_data_resampled"],
-        windows,levels,percentiles=False, mode=args.fss_calc_mode.replace("_adaptive", ""),
+        windows,levels,percentiles=False,
         threshold_mode=threshold_mode, tolerance=tolerance)
     if percs:
-        fssp_num, fssp_den, fssp, ovestp = fss_calc_func(
+        fssp_num, fssp_den, fssp, ovestp = fss_SAT.fss_cumsum_frame(
             np.copy(sim["precip_data_resampled"]), # circumvent numpy issue #21524
             np.copy(obs["precip_data_resampled"]), # circumvent numpy issue #21524
-            windows,percs,percentiles=True, mode=args.fss_calc_mode.replace("_adaptive", ""),
+            windows,percs,percentiles=True,
             threshold_mode=threshold_mode, tolerance=tolerance)
         # percentile thresholds of 0 are missing, for this forecast only
         omitted = zero_percentiles(sim["precip_data_resampled"], obs["precip_data_resampled"], percs)
@@ -499,11 +486,11 @@ def calc_scores(sim, obs, args):
     logger.debug(
         f"{sim['name']}: fss_condensed_weighted = {sim['fss_condensed_weighted']:.4f} (sum), "
         f"fss_condensed_weighted_rect = {sim['fss_condensed_weighted_rect']:.4f} (cwFSS in [0, 1])")
-    sim['d90'] = fss_d90(sim["precip_data_resampled"], obs["precip_data_resampled"], args)
+    sim['d90'] = fss_d90(sim["precip_data_resampled"], obs["precip_data_resampled"])
     return(sim)
 
 
-def fss_d90(rrm, rro, args):
+def fss_d90(rrm, rro):
     """
     Estimate the displacement of the 90th-percentile precipitation field.
 
@@ -515,14 +502,9 @@ def fss_d90(rrm, rro, args):
     Returns the displacement in km (half-window size), or np.nan if no
     displacement can be determined.
     """
-    fss_calc_func = fss_SAT.fss_cumsum_frame
-    if args.fss_method == 'legacy':
-        logger.info("FSS method is set to legacy, using old FFT approximation for D90!")
-        fss_calc_func = fss_FFT.fss_frame
     windows = general_settings.D90_WINDOWS
     target = general_settings.D90_FSS
-    ny, nx = rrm.shape
-    windows_2d = prep_windows(windows, args.fss_calc_mode, nx, ny, args.fss_method)
+    windows_2d = prep_windows(windows)
     levels = [0.5]
     # NaN-aware: observation fields (e.g. OPERA) may contain NaN where there is
     # no radar coverage, model fields where the model domain does not cover the
@@ -558,9 +540,7 @@ def fss_d90(rrm, rro, args):
     # missing points stay NaN so the FSS excludes them from the windows
     rro_s = np.where(missing, np.nan, np.maximum(_rro - _rrm, 0))
     rrm_s = np.where(missing, np.nan, np.maximum(_rrm - _rro, 0))
-    _, _, _arr, _ = fss_calc_func(
-        rro_s, rrm_s, windows_2d, levels,
-        mode=args.fss_calc_mode.replace("_adaptive", ""))
+    _, _, _arr, _ = fss_SAT.fss_cumsum_frame(rro_s, rrm_s, windows_2d, levels)
     arr = _arr.values.flatten()
     logger.debug("FSS array for D90 calculation:")
     logger.debug(arr)
