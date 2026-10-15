@@ -24,7 +24,7 @@ from paths import PAN_DIR_DATA
 import logging
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 
 # decimal digits retained by the quantization of the fields, 2 = precision of 0.01
 FIELD_PRECISION = 2
