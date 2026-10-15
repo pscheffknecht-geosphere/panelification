@@ -102,20 +102,6 @@ class TestRankArray:
 
 
 # =====================================================================
-# prep_windows
-# =====================================================================
-
-class TestPrepWindows:
-
-    def test_basic_shape(self):
-        ww = [10, 20, 30]
-        result = scoring.prep_windows(ww)
-        assert result.shape == (3, 2)
-        np.testing.assert_array_equal(result[:, 0], [10, 20, 30])
-        np.testing.assert_array_equal(result[:, 1], [10, 20, 30])
-
-
-# =====================================================================
 # fss_condensed
 # =====================================================================
 

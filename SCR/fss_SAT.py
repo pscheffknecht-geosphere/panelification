@@ -357,9 +357,7 @@ def fss_cumsum_parallel(fcst, obs, thresholds, windows, percentiles=False, thres
     return ret_arr
 
 def fss_cumsum_frame(fcst, obs, windows, thresholds, percentiles=False, threshold_mode="over", tolerance=0.1,
-                    mode=None, eps=False, raw=False):
-    # adjust windows from legacy format:
-    windows = [w[0] for w in windows]
+                    eps=False, raw=False):
     ret_arr = fss_cumsum_parallel(fcst, obs, thresholds, windows, percentiles=percentiles,
                                   threshold_mode=threshold_mode, tolerance=tolerance, eps=eps)
     if raw:

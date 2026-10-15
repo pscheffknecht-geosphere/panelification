@@ -276,12 +276,9 @@ class TestFssThreshold:
 
 class TestFssCumsumFrame:
 
-    def _make_windows_2d(self, windows):
-        return [(w, w) for w in windows]
-
     def test_returns_4_dataframes(self, identical_fields):
         obs, fcst = identical_fields
-        windows = self._make_windows_2d([3, 5, 11])
+        windows = [3, 5, 11]
         thresholds = [0.1, 5.0]
         result = fss_SAT.fss_cumsum_frame(fcst, obs, windows, thresholds)
         assert len(result) == 4
@@ -290,7 +287,7 @@ class TestFssCumsumFrame:
 
     def test_dataframe_index_columns(self, identical_fields):
         obs, fcst = identical_fields
-        windows = self._make_windows_2d([3, 5, 11])
+        windows = [3, 5, 11]
         thresholds = [0.1, 5.0]
         result = fss_SAT.fss_cumsum_frame(fcst, obs, windows, thresholds)
         fss_df = result[2]
@@ -299,14 +296,14 @@ class TestFssCumsumFrame:
 
     def test_raw_mode(self, identical_fields):
         obs, fcst = identical_fields
-        windows = self._make_windows_2d([3, 5])
+        windows = [3, 5]
         thresholds = [0.1, 5.0]
         result = fss_SAT.fss_cumsum_frame(fcst, obs, windows, thresholds, raw=True)
         assert isinstance(result, np.ndarray)
 
     def test_perfect_match_scores(self, identical_fields):
         obs, fcst = identical_fields
-        windows = self._make_windows_2d([3, 5, 11])
+        windows = [3, 5, 11]
         thresholds = [5.0, 10.0]
         result = fss_SAT.fss_cumsum_frame(fcst, obs, windows, thresholds)
         fss_df = result[2]
@@ -316,7 +313,7 @@ class TestFssCumsumFrame:
     def test_tolerance_mode_differs_from_over(self, small_fields):
         """Tolerance mode should produce different FSS values than over mode."""
         obs, fcst = small_fields
-        windows = self._make_windows_2d([5, 11])
+        windows = [5, 11]
         thresholds = [5.0, 10.0]
         result_over = fss_SAT.fss_cumsum_frame(
             fcst, obs, windows, thresholds, threshold_mode="over")
@@ -639,7 +636,7 @@ class TestBruteForceReference:
         return fcst, obs
 
     def _check(self, fcst, obs, windows):
-        num, den, score, _ = fss_SAT.fss_cumsum_frame(fcst, obs, [(w, w) for w in windows], [self.THRESHOLD])
+        num, den, score, _ = fss_SAT.fss_cumsum_frame(fcst, obs, windows, [self.THRESHOLD])
         for jj, n in enumerate(windows):
             expected = _brute_force_fss(fcst, obs, self.THRESHOLD, n)
             actual = (num.values[0, jj], den.values[0, jj], score.values[0, jj])
@@ -672,5 +669,5 @@ class TestBruteForceReference:
         obs = np.zeros((30, 34))
         obs[0, :] = obs[:, 0] = 5.
         fcst = np.zeros_like(obs)
-        _, _, score, _ = fss_SAT.fss_cumsum_frame(fcst, obs, [(window, window)], [self.THRESHOLD])
+        _, _, score, _ = fss_SAT.fss_cumsum_frame(fcst, obs, [window], [self.THRESHOLD])
         assert score.values[0, 0] == 0.

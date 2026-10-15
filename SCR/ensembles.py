@@ -5,8 +5,6 @@ import parameter_settings
 from itertools import combinations
 from joblib import Parallel, delayed
 
-from scoring import prep_windows
-
 import logging
 logger = logging.getLogger(__name__)
 
@@ -108,7 +106,7 @@ class Ensemble:
         self.lat = data_list[0]['lat_resampled']
         logger.info(f"Created ensemble {self.name} with {self.member_count} members")
         self.thresholds = parameter_settings.get_fss_thresholds(args)
-        self.windows = prep_windows(parameter_settings.get_windows(args))
+        self.windows = parameter_settings.get_windows(args)
         self.threads = args.threads
         self.collect_member_scores(data_list)
         self.collect_metadata(data_list)

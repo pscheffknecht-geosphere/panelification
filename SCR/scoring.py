@@ -142,7 +142,6 @@ def weighted_fss_condensed(sim, levels):
         a = clamp_array(a)
         l = levels[ii]
         for jj, w in enumerate(sim['fss_windows']):
-            w = np.max(w) # reduce the x and y and take only the larger one
             # the largest threshold and the smallest window get the highest weights
             if not np.isnan(a[jj]):
                 l_fac = (max_l + (l_max_weight - 1.) * l) / max_l      # l_max_weight for max precip, 1 for 0.
@@ -216,7 +215,7 @@ def weighted_fss_condensed_rect(sim, obs, levels):
     w_max_weight = general_settings.CWFSS_WINDOW_MAX_WEIGHT
 
     score_arr = np.zeros(sim['fssf'].values.shape)
-    wins = np.asarray([np.max(w) for w in sim['fss_windows']], dtype=float)
+    wins = np.asarray(sim['fss_windows'], dtype=float)
     lvls = np.asarray(levels, dtype=float)
     dl = voronoi_widths_1d(lvls, clip_min=0.0)
     dw = voronoi_widths_1d(wins, clip_min=0.0)
@@ -242,7 +241,6 @@ def weighted_fss_condensed_rect(sim, obs, levels):
             a = s * (a - 1) + 1
         a = clamp_array(a)
         for jj, w in enumerate(sim['fss_windows']):
-            w = np.max(w)
             if not np.isnan(a[jj]):
                 l_fac = (max_l + (l_max_weight - 1.) * l) / max_l
                 w_fac = w_max_weight * max_w / (max_w + (w_max_weight - 1.) * w)
@@ -391,9 +389,6 @@ def zero_percentiles(fcst, obs, percs):
                 if np.nanpercentile(np.copy(fcst), p) == 0. or np.nanpercentile(np.copy(obs), p) == 0.]
 
 
-def prep_windows(ww):
-    """ (y, x) window sizes """
-    return np.array([(w, w) for w in ww], dtype=int).reshape(len(ww), 2)
         
 def calc_scores(sim, obs, args):
     """
@@ -407,8 +402,6 @@ def calc_scores(sim, obs, args):
     percs = parameter_settings.get_fss_percentiles(args)
     levels = parameter_settings.get_fss_thresholds(args)
     windows = parameter_settings.get_windows(args)
-
-    windows = prep_windows(windows)
     thresholds = []
     thresholds_percs = []
     for level in levels:
@@ -504,7 +497,6 @@ def fss_d90(rrm, rro):
     """
     windows = general_settings.D90_WINDOWS
     target = general_settings.D90_FSS
-    windows_2d = prep_windows(windows)
     levels = [0.5]
     # NaN-aware: observation fields (e.g. OPERA) may contain NaN where there is
     # no radar coverage, model fields where the model domain does not cover the
@@ -540,7 +532,7 @@ def fss_d90(rrm, rro):
     # missing points stay NaN so the FSS excludes them from the windows
     rro_s = np.where(missing, np.nan, np.maximum(_rro - _rrm, 0))
     rrm_s = np.where(missing, np.nan, np.maximum(_rrm - _rro, 0))
-    _, _, _arr, _ = fss_SAT.fss_cumsum_frame(rro_s, rrm_s, windows_2d, levels)
+    _, _, _arr, _ = fss_SAT.fss_cumsum_frame(rro_s, rrm_s, windows, levels)
     arr = _arr.values.flatten()
     logger.debug("FSS array for D90 calculation:")
     logger.debug(arr)
