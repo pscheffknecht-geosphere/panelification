@@ -11,6 +11,7 @@ import pytest
 import fss_SAT
 import scoring
 import parameter_settings
+import general_settings
 
 
 # =====================================================================
@@ -412,6 +413,28 @@ class TestFssD90:
         obs_gap[:, :30] = np.nan
         mod_gap[:, :30] = np.nan
         assert scoring.fss_d90(mod.copy(), obs_gap) == scoring.fss_d90(mod_gap, obs.copy())
+
+    # --- search for the FSS crossing ---------------------------------------
+
+    def _d90_with_fss(self, fss_values):
+        """d90 of two displaced fields, with the FSS over the d90 windows replaced by fss_values."""
+        windows = general_settings.D90_WINDOWS
+        frame = pd.DataFrame([fss_values], index=[0.5], columns=windows)
+        with patch("scoring.fss_SAT.fss_cumsum_frame", return_value=(frame, frame, frame, frame)):
+            return scoring.fss_d90(self._gauss(128, 128, 80, 64), self._gauss(128, 128, 64, 64))
+
+    @pytest.mark.parametrize("crossing", [1, 9, 17])
+    def test_crossing_interpolated(self, crossing):
+        """The FSS reaches 0.5 between window crossing - 1 and crossing, the last window included."""
+        windows = general_settings.D90_WINDOWS
+        fss = np.linspace(0.1, 0.45, len(windows))
+        fss[crossing:] = 0.6
+        t = (0.5 - fss[crossing - 1]) / (0.6 - fss[crossing - 1])
+        expected = 0.5 * (windows[crossing - 1] + t * (windows[crossing] - windows[crossing - 1]))
+        assert self._d90_with_fss(fss) == pytest.approx(expected)
+
+    def test_crossing_not_reached(self):
+        assert np.isnan(self._d90_with_fss(np.linspace(0.1, 0.45, len(general_settings.D90_WINDOWS))))
 
 
 # =====================================================================

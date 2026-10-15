@@ -547,7 +547,7 @@ def fss_d90(rrm, rro):
     ii = 0
     while arr[ii] < target:
         ii += 1
-        if ii == len(arr) - 1:
+        if ii == len(arr):
             logger.info(f"FSS never reaches {target}, returning no d90!")
             return np.nan
     t = (target - arr[ii-1]) / (arr[ii] - arr[ii-1])
