@@ -123,3 +123,24 @@ class TestRegion:
         assert result.dtype.kind == "f"
         assert np.isnan(result[rlon > 13.5]).all()
         np.testing.assert_array_equal(result[rlon < 12.5], 1.)
+
+    def test_pickle_leaves_out_caches(self, test_region):
+        """ the resampling caches hold the source grids, they are not pickled """
+        import pickle
+        size_empty = len(pickle.dumps(test_region))
+        lon, lat = self._west_half_grid()
+        test_region.resample_to_subdomain(np.ones_like(lon), lon, lat, "Default", fix_nans=False)
+        assert test_region._grid_hash_cache and test_region._neighbour_cache
+        assert len(pickle.dumps(test_region)) == size_empty
+        restored = pickle.loads(pickle.dumps(test_region))
+        assert restored._grid_hash_cache == {} and restored._neighbour_cache == {}
+        # the caches are kept in the original
+        assert test_region._grid_hash_cache and test_region._neighbour_cache
+
+    def test_unpickled_region_still_resamples(self, test_region):
+        import pickle
+        lon, lat = self._west_half_grid()
+        expected, _, _ = test_region.resample_to_subdomain(np.ones_like(lon) * 5.0, lon, lat, "Default")
+        restored = pickle.loads(pickle.dumps(test_region))
+        result, _, _ = restored.resample_to_subdomain(np.ones_like(lon) * 5.0, lon, lat, "Default")
+        np.testing.assert_array_equal(result, expected)

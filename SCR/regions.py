@@ -377,6 +377,15 @@ class Region():
         # hashed once and not again for every subdomain
         self._grid_hash_cache = {}
 
+    def __getstate__(self):
+        """ The caches are left out when pickling, e.g. for the panel plot workers which
+        only draw. The grid hash cache keeps the lon/lat arrays of every forecast and
+        would make each pickle several hundred MB; it is rebuilt when needed. """
+        state = self.__dict__.copy()
+        state["_neighbour_cache"] = {}
+        state["_grid_hash_cache"] = {}
+        return state
+
     def __set_projection(self, region_name="Europe"):
         self.plot_projection = ccrs.LambertConformal(
             central_longitude = regions[region_name]['central_longitude'],
