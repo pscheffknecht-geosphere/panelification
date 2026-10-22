@@ -81,7 +81,10 @@ def calc_data(tmp_data_list, parameter):
        "lightning": data_sum,
        "hail": data_sum,
        "gusts" : data_norm,
-       "cma" : data_sum
+       "cma" : data_sum,
+       "wv063" : data_sum,
+       "wv073" : data_sum,
+       "ir105" : data_sum
        }
     return calc_funcs[parameter](tmp_data_list)
 

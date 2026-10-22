@@ -3,7 +3,7 @@
 # fields for the selected experiments. This is meant for models
 # not stored in DCMDB and can theoretically also be used on othe
 # machines.
-from grib_handles import grib_handles_arome, grib_handles_ifs
+from grib_handles import grib_handles_arome, grib_handles_ifs, grib_handles_fci
 
 import logging
 logger = logging.getLogger(__name__)
@@ -589,6 +589,28 @@ experiment_configurations = {
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_envar_%H+%LLLL.grb2",
                               "/ment_arch2/pscheff/arch_precip_test/%Y%m%d/claef_1k_envar_%H+%LLLL:00.grb2"],
         "color"            : "steelblue"
+    },
+    "alpha-fci-allsky": {
+        "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
+        "unit_factor"      : {'cma': 0.01, # cloud cover in %
+                              'else': 1.},
+        "path_template"    : "/ment_arch2/aneduncheran/alpha_summer2026_fci_allsky00/%Y%m%d/%H/CLAEF00+%LLLL:00.grb2",
+        "grib_handles"     : {'precip': [{'discipline': 0, 'parameterCategory': 1, 'parameterNumber': 52}],
+                              'cma': [{'discipline': 0, 'parameterCategory': 6, 'parameterNumber': 1}],
+                              **grib_handles_fci},
+        "color"            : "firebrick"
+    },
+    "alpha-fci-clrsky": {
+        "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
+        "unit_factor"      : {'cma': 0.01, # cloud cover in %
+                              'else': 1.},
+        "path_template"    : "/ment_arch2/aneduncheran/alpha_summer2026_fci_clrsky00/%Y%m%d/%H/CLAEF00+%LLLL:00.grb2",
+        "grib_handles"     : {'precip': [{'discipline': 0, 'parameterCategory': 1, 'parameterNumber': 52}],
+                              'cma': [{'discipline': 0, 'parameterCategory': 6, 'parameterNumber': 1}],
+                              **grib_handles_fci},
+        "color"            : "seagreen"
     },
     "claef1k-enVar_old17": {
         "base_experiment"  : "claef1k-control",

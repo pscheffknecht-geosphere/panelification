@@ -32,7 +32,8 @@ class TestGetFssThresholds:
 
     def test_all_parameters_non_empty(self):
         for param in ["precip", "precip2", "precip3", "sunshine",
-                      "hail", "gusts", "lightning", "cma"]:
+                      "hail", "gusts", "lightning", "cma",
+                      "wv063", "wv073", "ir105"]:
             result = parameter_settings.get_fss_thresholds(_args(parameter=param))
             assert len(result) > 0, f"empty thresholds for {param}"
 
@@ -81,7 +82,8 @@ class TestThresholdLabels:
     def test_one_label_per_fss_row(self):
         """ every parameter gets one label per threshold and, after a separator, per percentile threshold """
         for param in ["precip", "precip2", "precip3", "sunshine",
-                      "hail", "gusts", "lightning", "cma"]:
+                      "hail", "gusts", "lightning", "cma",
+                      "wv063", "wv073", "ir105"]:
             args = _args(parameter=param, duration=6)
             axes = parameter_settings.get_axes_for_fss_rank_plot(args)
             n_percentiles = len(parameter_settings.get_fss_percentiles(args))
@@ -105,7 +107,8 @@ class TestGetCmapAndLevels:
 
     def test_all_parameters(self):
         for param in ["precip", "precip2", "precip3", "sunshine",
-                      "hail", "gusts", "lightning", "cma"]:
+                      "hail", "gusts", "lightning", "cma",
+                      "wv063", "wv073", "ir105"]:
             result = parameter_settings.get_cmap_and_levels(_args(parameter=param))
             assert len(result) == 3
 
@@ -126,7 +129,8 @@ class TestLabels:
 
     def test_all_parameters_have_titles(self):
         for param in ["precip", "precip2", "precip3", "sunshine",
-                      "hail", "gusts", "lightning", "cma"]:
+                      "hail", "gusts", "lightning", "cma",
+                      "wv063", "wv073", "ir105"]:
             result = parameter_settings.title_part(_args(parameter=param))
             assert isinstance(result, str) and len(result) > 0
 
@@ -168,3 +172,32 @@ class TestPrecipMycolors:
         # ListedColormap lookups differ between variants
         assert not np.allclose(cmap_d(0.3), cmap_n(0.3))
         assert not np.allclose(cmap_n(0.3), cmap_p(0.3))
+
+
+# =====================================================================
+# dynamic levels of the brightness temperatures
+# =====================================================================
+
+class TestDynamicLevels:
+
+    def test_levels_cover_range(self):
+        levels = parameter_settings.dynamic_levels(216.3, 238.8)
+        assert levels[0] <= 216.3 and levels[-1] >= 238.8
+
+    def test_step_keeps_interval_count(self):
+        levels = parameter_settings.dynamic_levels(204.8, 323.6)
+        assert len(levels) - 1 <= parameter_settings.BT_MAX_INTERVALS
+        assert np.diff(levels)[0] == 10.
+
+    def test_narrow_range_uses_smallest_step(self):
+        levels = parameter_settings.dynamic_levels(236.2, 238.8)
+        assert list(levels) == [236., 237., 238., 239.]
+
+    def test_constant_field(self):
+        levels = parameter_settings.dynamic_levels(240., 240.)
+        assert len(levels) == 2
+
+    def test_bt_uses_data_range(self):
+        for param in ["wv063", "wv073", "ir105"]:
+            levels, _, _ = parameter_settings.get_cmap_and_levels(_args(parameter=param), data_range=(220.1, 241.7))
+            assert levels[0] == 220. and levels[-1] == 242.

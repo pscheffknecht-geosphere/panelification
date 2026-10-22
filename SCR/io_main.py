@@ -148,8 +148,8 @@ class ModelConfiguration:
             logger.debug(f"   {tmpl}")
         for anam in ["init_interval", "max_leadtime", "output_interval", "accumulated", "unit_factor"]:
             setattr(self, anam, self.__pick_value_by_parameter(cmc[anam], anam))
-        if self.parameter == "cma":
-            self.accumulated = False # cloud cover is instantaneous, whatever the configuration says
+        if self.parameter in parameter_settings.INSTANTANEOUS_PARAMETERS:
+            self.accumulated = False # cloud cover and brightness temperatures are instantaneous, whatever the configuration says
         for anam in ["ensemble", "grib_handles", "lagged_ensemble", "color", "file_type", "netcdf_variable",
                      "use_datetime_for_netcdf"]:
             setattr(self, anam, self.__pick_value_by_parameter(cmc[anam], anam) if anam in cmc else None)
@@ -278,8 +278,8 @@ class ModelConfiguration:
         if not self.init.hour%self.init_interval == 0:
             logger.debug(f"Discarding {self.experiment_name} {self.init} +{self.lead}h because init hour is not a multiple of init interval {self.init_interval}h")
             return False
-        if self.parameter == "cma" and self.output_interval != 1:
-            logger.warning(f"Discarding {self.experiment_name} {self.init} +{self.lead}h because cloud verification needs hourly output, output interval is {self.output_interval}h")
+        if self.parameter in parameter_settings.INSTANTANEOUS_PARAMETERS and self.output_interval != 1:
+            logger.warning(f"Discarding {self.experiment_name} {self.init} +{self.lead}h because {self.parameter} verification needs hourly output, output interval is {self.output_interval}h")
             return False
         if not self.lead%self.output_interval == 0:
             logger.debug(f"Discarding {self.experiment_name} {self.init} +{self.lead}h because first lead time is not a multiple of output interval {self.output_interval}h")
@@ -287,8 +287,8 @@ class ModelConfiguration:
         if not self.lead_end%self.output_interval == 0:
             logger.debug(f"Discarding {self.experiment_name} {self.init} +{self.lead}h because last lead time is not a multiple of output interval {self.output_interval}h")
             return False
-        # cma reads the instantaneous fields at the start of each hour, the last one is at lead_end - 1
-        last_lead = self.lead_end - 1 if self.parameter == "cma" else self.lead_end
+        # instantaneous fields are read at the start of each hour, the last one is at lead_end - 1
+        last_lead = self.lead_end - 1 if self.parameter in parameter_settings.INSTANTANEOUS_PARAMETERS else self.lead_end
         if not last_lead <= self.max_leadtime:
             logger.debug(f"Discarding {self.experiment_name} {self.init} +{self.lead}h because lead time is greater than max lead time {self.max_leadtime}h")
             return False
@@ -371,7 +371,7 @@ class ModelConfiguration:
             if self.accumulated:
                 return self.__get_data_accumulated()
             else:
-                if param == "cma":
+                if param in parameter_settings.INSTANTANEOUS_PARAMETERS:
                     return self.__get_data_3d()
                 else:
                     return self.__get_data_not_accumulated()
@@ -408,6 +408,9 @@ class ModelConfiguration:
                 tmp_data = np.sum(tmp_data, axis=2)
                 logger.debug(f"CMA data is between {tmp_data.min()} and {tmp_data.max()}")
             return lon, lat, tmp_data
+        if self.parameter in parameter_settings.BRIGHTNESS_TEMPERATURE_CHANNELS and tmp_data.ndim == 3:
+            # brightness temperatures are averaged over the hours of the verification window
+            tmp_data = np.mean(tmp_data, axis=2)
         return lon, lat, self.unit_factor * tmp_data
         
     
@@ -554,7 +557,7 @@ class ModelConfiguration:
               - url_template has a value"""
         logger.debug(f"Getting file path for model {self.experiment_name}")
         path = None
-        # accumulated fields need no start file at +0000, instantaneous fields (cma) are read from it
+        # accumulated fields need no start file at +0000, instantaneous fields (cma, brightness temperatures) are read from it
         if lead == 0 and self.accumulated:
             return None
         # 1. path from given template
@@ -597,8 +600,8 @@ class ModelConfiguration:
 
 
     def get_file_list(self):
-        if self.parameter in ["cma"]:
-            logger.info("CMA is a SAF parameter, not hourly accumulated, adjusting lead times accordingly")
+        if self.parameter in parameter_settings.INSTANTANEOUS_PARAMETERS:
+            logger.info(f"{self.parameter} is instantaneous, not hourly accumulated, adjusting lead times accordingly")
             lead_offset = 0
         else:
             lead_offset = self.output_interval

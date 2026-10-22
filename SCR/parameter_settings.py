@@ -4,6 +4,7 @@ import nclcmaps
 import numpy as np
 import matplotlib.cm as cm
 import matplotlib.colors as mplcolors
+from matplotlib import colormaps
 import general_settings
 import logging
 logger = logging.getLogger(__name__)
@@ -28,7 +29,10 @@ def title_part(args):
         'lightning': 'lightning strikes [km$^{-2}$]',
         'gusts': 'wind gusts [m s$^{-1}$]',
         'hail': 'Hail [??]',
-        'cma': 'Cloud Cover' if args.duration == 1 else 'Cloud Duration'
+        'cma': 'Cloud Cover' if args.duration == 1 else 'Cloud Duration',
+        'wv063': 'Brightness Temperature WV 6.3 $\\mu$m [K]',
+        'wv073': 'Brightness Temperature WV 7.3 $\\mu$m [K]',
+        'ir105': 'Brightness Temperature IR 10.5 $\\mu$m [K]',
     }
     return title_parts[args.parameter]
 
@@ -44,7 +48,10 @@ def colorbar_label(args):
 
     'gusts': 'gust speed [m s$^{-1}$]',
     'hail': 'hail [??]',
-    'cma' : 'Cloud cover' if args.duration == 1 else 'Cloud Duration'
+    'cma' : 'Cloud cover' if args.duration == 1 else 'Cloud Duration',
+    'wv063': 'brightness temperature WV 6.3 $\\mu$m [K]',
+    'wv073': 'brightness temperature WV 7.3 $\\mu$m [K]',
+    'ir105': 'brightness temperature IR 10.5 $\\mu$m [K]',
     }
     return colorbar_labels[args.parameter]
 
@@ -59,6 +66,9 @@ def get_units(args):
         'gusts': 'm s-1',
         'hail': '1',
         'cma': 'h',
+        'wv063': 'K',
+        'wv073': 'K',
+        'ir105': 'K',
     }
     return units.get(args.parameter, '')
 
@@ -72,12 +82,26 @@ def get_fss_thresholds(args):
         'hail' : [0.5 * x for x in range(1, 9)], # the hail fields are scaled to 0 ... 4
         'gusts' : [5, 10, 15, 20, 25, 30, 40, 50, 70],
         'lightning' : [0.1*x for x in [1, 2, 5, 10, 25, 35, 50, 75, 100]],
-        'cma': [x + 0.5 for x in range(args.duration)]
+        'cma': [x + 0.5 for x in range(args.duration)],
+        # brightness temperatures in K, the FSS counts the area above the threshold
+        'wv063': [210., 215., 220., 225., 230., 235., 240., 245., 250.],
+        'wv073': [220., 225., 230., 235., 240., 245., 250., 255., 260.],
+        'ir105': [210., 220., 230., 240., 250., 260., 270., 280., 290.],
     }
     return thresholds_for_fss[args.parameter]
 
 # cloud mask (cma): a grid point is cloudy at a cloud fraction of at least this
 CLOUD_FRACTION_THRESHOLD = 0.2
+
+# brightness temperatures of the FCI channels, parameter name: variable in the observation files
+BRIGHTNESS_TEMPERATURE_CHANNELS = {
+    'wv063': 'WV_063',
+    'wv073': 'WV_073',
+    'ir105': 'IR_105',
+}
+
+# instantaneous fields, read at the start of each hour of the verification window instead of accumulated
+INSTANTANEOUS_PARAMETERS = ['cma'] + list(BRIGHTNESS_TEMPERATURE_CHANNELS)
 
 # percentile thresholds for the calculation of the FSS, none for the cloud mask
 def get_fss_percentiles(args):
@@ -203,6 +227,35 @@ def cma_cmap_and_levels(args):
     norm = nnorm(vmin=0., vmax=args.duration)
     return levels, cmap, norm
 
+# the dynamic levels use the smallest of these steps which needs at most
+# BT_MAX_INTERVALS intervals to cover the data
+BT_LEVEL_STEPS = [1., 2., 5., 10., 20.]
+BT_MAX_INTERVALS = 20
+
+def dynamic_levels(vmin, vmax):
+    """ levels covering vmin ... vmax, rounded outwards to the step """
+    for step in BT_LEVEL_STEPS:
+        lo = np.floor(vmin / step) * step
+        hi = np.ceil(vmax / step) * step
+        if (hi - lo) / step <= BT_MAX_INTERVALS:
+            break
+    hi = max(hi, lo + step)
+    return np.arange(lo, hi + 0.5 * step, step)
+
+def brightness_temperature_cmap_and_levels(args, data_range=None):
+    # cold (cloud tops, moist upper troposphere) is white, as in satellite images
+    if data_range is not None:
+        levels = dynamic_levels(*data_range)
+    else:
+        levels = {
+            'wv063': np.arange(215., 245.1, 2.),
+            'wv073': np.arange(205., 280.1, 5.),
+            'ir105': np.arange(200., 320.1, 5.),
+        }[args.parameter]
+    cmap = colormaps['gray_r']
+    norm = bnorm(levels, ncolors=cmap.N)
+    return levels, cmap, norm
+
 def sunshine_cmap_and_levels(args):
     levels = [x/3.*float(args.duration) for x in [0., 0.4, 0.8, 1.2, 1.6, 2., 2.4, 2.8, 3.]]
     mycolors = [(96, 96, 91), (149, 150, 128), (190, 192, 139), (216, 218, 138), (232, 231, 116),
@@ -277,7 +330,8 @@ def precip_cmap_and_levels(args):
 # function to decide which function to call for each param
 # dirty and primitive but it works, but a good candidate
 # for refactoring
-def get_cmap_and_levels(args):
+def get_cmap_and_levels(args, data_range=None):
+    """ data_range: (min, max) of the plotted fields, used for dynamic levels of the brightness temperatures """
     logger.info("Getting color map and contour levels for parameter "+args.parameter)
     if args.parameter == 'precip':
         return precip_cmap_and_levels(args)
@@ -295,6 +349,8 @@ def get_cmap_and_levels(args):
         return gusts_cmap_and_levels(args)
     elif args.parameter == 'cma':
         return cma_cmap_and_levels(args)
+    elif args.parameter in BRIGHTNESS_TEMPERATURE_CHANNELS:
+        return brightness_temperature_cmap_and_levels(args, data_range)
 
 
 # https://stackoverflow.com/questions/18926031/how-to-extract-a-subset-of-a-colormap-as-a-new-colormap-in-matplotlib

@@ -275,6 +275,19 @@ def prep_plot_data(sim, obs, mode):
     return precip_data, lon, lat
 
 
+def plotted_data_range(data_list, plot_extent, mode):
+    """ minimum and maximum of all fields drawn in the panel, within the plotted lon/lat extent """
+    lon_min, lon_max, lat_min, lat_max = plot_extent
+    vmin, vmax = np.inf, -np.inf
+    for sim in data_list:
+        data, lon, lat = prep_plot_data(sim, None, mode)
+        inside = (lon >= lon_min) & (lon <= lon_max) & (lat >= lat_min) & (lat <= lat_max) & ~np.isnan(data)
+        if inside.any():
+            vmin = min(vmin, data[inside].min())
+            vmax = max(vmax, data[inside].max())
+    return (vmin, vmax) if vmin <= vmax else None
+
+
 def draw_solo_colorbar(levels, cmap, norm, tmp_string, args):
     """ Draw a colorbar to be used for the panel
     levels ......... np.array with cntour levels
@@ -585,7 +598,13 @@ def draw_panels(data_list,start_date, end_date, verification_subdomain, args):
         lins_new = min_lines if min_lines > lins_new else lins_new
         cols, lins = cols_new, lins_new
     logger.info("generating a panel plot with {} lines and {} columns".format(lins, cols))
-    levels, cmap, norm = parameter_settings.get_cmap_and_levels(args)
+    data_range = None
+    if args.parameter in parameter_settings.BRIGHTNESS_TEMPERATURE_CHANNELS:
+        # the color scale covers the range of all fields in the panel
+        data_range = plotted_data_range(data_list, plot_extent, args.mode)
+        logger.info(f"Plotted {args.parameter} is between {data_range[0]:.2f} and {data_range[1]:.2f}" if data_range else
+                    f"No plotted {args.parameter} data found, using the default levels")
+    levels, cmap, norm = parameter_settings.get_cmap_and_levels(args, data_range=data_range)
     rank_colors = 500*['white']
     rank_colors[1:3] = ['gold', 'silver', 'darkorange']
     # init projections

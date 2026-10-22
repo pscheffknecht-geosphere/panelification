@@ -17,6 +17,7 @@ from model_parameters import *
 import scoring
 import inca_functions as inca
 import read_SAF
+import read_fci
 import read_opera as opera
 import obs_from_db as obs
 import read_antilope as antilope
@@ -468,6 +469,10 @@ def read_obs(start_date, end_date, data_list, args):
         data_list = read_SAF.read_SAF_obs(data_list, start_date, end_date, args)
 
         #data_list = io.cloud_fraction_to_cma(data_list) # new function is written in io_main to have preprocessing steps to forecast data
+    elif args.parameter in parameter_settings.BRIGHTNESS_TEMPERATURE_CHANNELS:
+        # brightness temperatures are always verified against the FCI observations
+        args.verif_dataset = "FCI"
+        data_list = read_fci.read_FCI_obs(data_list, start_date, end_date, args)
     elif args.parameter =="ct":
         data_list =read_SAF.read_CT_SAF_obs(data_list, start_date, end_date, args)
 
