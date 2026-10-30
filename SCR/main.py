@@ -238,7 +238,10 @@ def parse_arguments():
     parser.add_argument('--dpi', nargs='?', default=150, const=True, type=int,
         help = 'set DPI of output')
     parser.add_argument('--ensemble_scores', nargs='?', default=False, const=True, type=str2bool,
-        help = 'Treat multiple init times of the same ensemble as one ensemble')
+        help = 'calculate ensemble scores (pFSS, emFSS, dFSS, CRPS) and plots, includes --ensemble_pseudo_members')
+    parser.add_argument('--ensemble_pseudo_members', nargs='?', default=False, const=True, type=str2bool,
+        help = 'add ensemble mean and median of the members as pseudo-models, scored like regular models, '
+               'without the expensive ensemble scores of --ensemble_scores')
     parser.add_argument('--merge_ens_init_times', nargs='?', default=False, const=True, type=str2bool,
         help = 'Treat multiple init times of the same ensemble as one ensemble')
     parser.add_argument('--colormap', type=str, default='new',
@@ -381,7 +384,7 @@ def main():
         newlist = sorted(data_list[1::], key=lambda d: d['init']) 
         newlist.insert(0, data_list[0])
         data_list = newlist
-    if args.ensemble_scores:
+    if args.ensemble_scores or args.ensemble_pseudo_members:
         ens_dict = ensembles.detect_ensembles(data_list)
         ensembles.add_ensemble_pseudo_members(data_list, ens_dict)
     df_subdomain_details = scan_obs.get_interesting_subdomains(data_list[0], args)
