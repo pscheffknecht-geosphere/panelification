@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 # the operational file is kept up to date, the copy in DATA/ is a static fallback
 WLK_FILES = ["/modelle/prod/mgruppe/ZAMG/ECMWF/WLK/WLK.txt", os.path.join(PAN_DIR_DATA, "WLK.txt")]
 
-REGIME_NAMES = ["NE", "SE", "SW", "NW", "weak_gradient"]
+REGIME_NAMES = ["weak_gradient", "NE", "SE", "SW", "NW"]
 # cyclonality letters and the values they are stored as
 CYCLONALITY = {"A": 0, "C": 1}
 CYCLONALITY_NAMES = ["anticyclonic", "cyclonic"]
