@@ -483,7 +483,8 @@ def read_obs(start_date, end_date, data_list, args):
 
 
 
-
+    elif args.parameter == 'lightning':
+        data_list = obs.read_lightning(data_list, start_date, end_date)
     elif args.parameter == 'hail':
         data_list = obs.read_hail(data_list, start_date, end_date)
         data_list = io.scale_hail(data_list) # scale all fields to 0...4
