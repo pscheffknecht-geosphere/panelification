@@ -73,7 +73,7 @@ experiment_configurations = {
         "color"            : "darkmagenta"
         },
     "inca-opt-grib": {
-        "init_interval"    : 3,
+        "init_interval"    : 6,
         "output_interval"  : 1,
         "max_leadtime"     : 48,
         "accumulated"      : True, # technically not, but does not matter
@@ -84,7 +84,7 @@ experiment_configurations = {
     },
     "inca-opt": {
         "web_form_entry"   : True,
-        "init_interval"    : 3,
+        "init_interval"    : 1,
         "output_interval"  : 1,
         "max_leadtime"     : 48,
         "accumulated"      : False, # technically not, but does not matter
@@ -92,7 +92,7 @@ experiment_configurations = {
         # "path_template"    : "/incaplus_arch1/iplus/out/INCA_15m/2024/09/13/INCA_15m_RR_FC_202409130000.grb2"
         # "path_template"    : ["/incaplus_arch1/iplus/out/INCAPlus_1h/inca/%Y/%m/%d/INCAPlus_1h_RR_15m_FC_%Y%m%d%H00.nc",
         #                       "/incaplus_arch1/iplus/out/INCAPlus_15m/inca/%Y/%m/%d/INCAPlus_15m_RR_FC_%Y%m%d%H00.nc"],
-		# new INCA path       /perm/anamod/iplus/output/incaplus_arch1/INCAPlus_1h/inca/2026/08/31/INCAPlus_1h_RR_FC_202608311200.nc
+        # new INCA path       /perm/anamod/iplus/output/incaplus_arch1/INCAPlus_1h/inca/2026/08/31/INCAPlus_1h_RR_FC_202608311200.nc
 
         "path_template"    : "/perm/anamod/iplus/output/incaplus_arch1/INCAPlus_1h/inca/%Y/%m/%d/INCAPlus_1h_RR_FC_%Y%m%d%H00.nc",
         "netcdf_variable"  : "RR",
@@ -109,7 +109,7 @@ experiment_configurations = {
         # "path_template"    : "/incaplus_arch1/iplus/out/INCA_15m/2024/09/13/INCA_15m_RR_FC_202409130000.grb2"
         # "path_template"    : ["/incaplus_arch1/iplus/out/INCAPlus_1h/inca/%Y/%m/%d/INCAPlus_1h_RR_15m_FC_%Y%m%d%H00.nc",
         #                       "/incaplus_arch1/iplus/out/INCAPlus_15m/inca/%Y/%m/%d/INCAPlus_15m_RR_FC_%Y%m%d%H00.nc"],
-		# new INCA path       /perm/anamod/iplus/output/incaplus_arch1/INCAPlus_1h/inca/2026/08/31/INCAPlus_1h_RR_FC_202608311200.nc
+        # new INCA path       /perm/anamod/iplus/output/incaplus_arch1/INCAPlus_1h/inca/2026/08/31/INCAPlus_1h_RR_FC_202608311200.nc
 
         "path_template"    : "/perm/anamod/iplus/output/incaplus_arch1/INCAPlus_1h_notimelagged/inca/%Y/%m/%d/INCAPlus_1h_RR_FC_%Y%m%d%H00.nc",
         "netcdf_variable"  : "RR",
@@ -253,6 +253,7 @@ experiment_configurations = {
     "icond2": {
         "web_form_entry"   : True,
         "base_experiment"  : "arome",
+        "init_interval"    : 3,
         "path_template"    : {'cma' : ["/data/cloud_arch_trial/CLOUD_ARCH/%Y%m%d/icond2_%H+%LLLL.grb"],
                               'else': ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/icond2_%H+%LLLL.grb",
                                        "/mnt/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/icond2_%H+%LLLL.grb"]},
@@ -266,6 +267,7 @@ experiment_configurations = {
     "icon1e": {
         "web_form_entry"   : True,
         "base_experiment"  : "arome",
+        "init_interval"    : 3,
         "path_template"    : {'cma' : ["/data/cloud_arch_trial/CLOUD_ARCH/%Y%m%d/icon1e_%H+%LLLL.grb2"],
                               'else': ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/icon1e_%H+%LLLL.grb2",
                                        "/ment_arch2/pscheff/arch_precip_test/%Y%m%d/icon1e_%H+%LLLL.grb2"]}, # archive testing path
@@ -310,13 +312,13 @@ experiment_configurations = {
         "accumulated"      : True,
         "base_experiment"  : "arome",
         "path_template"    : {
-			"cma":  ["/data/cloud_arch_trial/CLOUD_ARCH/%Y%m%d/claef_1k_%H+%LLLL.grb2"],
-			"else": ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_%H+%LLLL.grb",
+            "cma":  ["/data/cloud_arch_trial/CLOUD_ARCH/%Y%m%d/claef_1k_%H+%LLLL.grb2"],
+            "else": ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_%H+%LLLL.grb",
                      "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_00_%H+%LLLL.grb2",
                      "/mnt/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_00_%H+%LLLL.grb2",
                      "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_%H+%LLLL.grb2"]},
         "grib_handles"     : {'precip': None,
-		                      'cma': [{'discipline':0, "parameterCategory": 6, 'parameterNumber': 1}]},
+                              'cma': [{'discipline':0, "parameterCategory": 6, 'parameterNumber': 1}]},
         "ensemble"         : "claef1k",
         "color"            : "dodgerblue"
     },
@@ -403,13 +405,13 @@ experiment_configurations = {
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_slhd_kappa_90_A0_%H+%LLLL:00.grb2"],
         "color"            : "hotpink"
     },
-    "claef1k-mean2": {
+    "claef1k-mean": {
         "web_form_entry"   : True,
         "base_experiment"  : "claef1k-control",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef1k-mean_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_mean_%H+%LLLL.grb2"],
     },
-    "claef1k-median2": {
+    "claef1k-median": {
         "web_form_entry"   : True,
         "base_experiment"  : "claef1k-control",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef1k-median_%H+%LLLL.grb",
@@ -421,6 +423,7 @@ experiment_configurations = {
     },
     "claef1k-m01": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_01_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_01_%H+%LLLL.grb2",
@@ -428,6 +431,7 @@ experiment_configurations = {
     },
     "claef1k-m02": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_02_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_02_%H+%LLLL.grb2",
@@ -436,6 +440,7 @@ experiment_configurations = {
     },
     "claef1k-m03": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_03_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_03_%H+%LLLL.grb2",
@@ -444,6 +449,7 @@ experiment_configurations = {
     },
     "claef1k-m04": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_04_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_04_%H+%LLLL.grb2",
@@ -452,6 +458,7 @@ experiment_configurations = {
     },
     "claef1k-m05": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_05_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_05_%H+%LLLL.grb2",
@@ -460,6 +467,7 @@ experiment_configurations = {
     },
     "claef1k-m06": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_06_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_06_%H+%LLLL.grb2",
@@ -468,6 +476,7 @@ experiment_configurations = {
     },
     "claef1k-m07": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_07_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_07_%H+%LLLL.grb2",
@@ -476,6 +485,7 @@ experiment_configurations = {
     },
     "claef1k-m08": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_08_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_08_%H+%LLLL.grb2",
@@ -484,6 +494,7 @@ experiment_configurations = {
     },
     "claef1k-m09": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_09_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_09_%H+%LLLL.grb2",
@@ -492,6 +503,7 @@ experiment_configurations = {
     },
     "claef1k-m10": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_10_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_10_%H+%LLLL.grb2",
@@ -500,6 +512,7 @@ experiment_configurations = {
     },
     "claef1k-m11": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_11_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_11_%H+%LLLL.grb2",
@@ -508,6 +521,7 @@ experiment_configurations = {
     },
     "claef1k-m12": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_12_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_12_%H+%LLLL.grb2",
@@ -516,6 +530,7 @@ experiment_configurations = {
     },
     "claef1k-m13": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_13_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_13_%H+%LLLL.grb2",
@@ -524,6 +539,7 @@ experiment_configurations = {
     },
     "claef1k-m14": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_14_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_14_%H+%LLLL.grb2",
@@ -532,6 +548,7 @@ experiment_configurations = {
     },
     "claef1k-m15": {
         "base_experiment"  : "claef1k-control",
+        "init_interval"    : 6,
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_15_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_15_%H+%LLLL.grb2",
@@ -539,19 +556,13 @@ experiment_configurations = {
                               "/ment_arch2/aneduncheran/%Y%m%d_%H/MEM_15/CLAEF15+%LLLL.grb"]
     },
     "claef1k-m16": {
+        "init_interval"    : 6,
         "base_experiment"  : "claef1k-control",
         "ensemble"         : "claef1k",
         "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_16_%H+%LLLL.grb",
                               "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_16_%H+%LLLL.grb2",
                               "/mnt/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_16_%H+%LLLL.grb2",
                               "/ment_arch2/aneduncheran/%Y%m%d_%H/MEM_16/CLAEF16+%LLLL.grb"]
-    },
-    "claef1k-m17": {
-        "base_experiment"  : "claef1k-control",
-        "ensemble"         : "claef1k",
-        "path_template"    : ["/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_17_%H+%LLLL.grb",
-                              "/ment_arch2/aneduncheran/%Y%m%d_%H/MEM_17/CLAEF17+%LLLL.grb",
-                              "/ment_arch3/aladin/PRECIP_ARCH/%Y%m%d/claef_1k_17_%H+%LLLL.grb2"]
     },
     "same-at-ref": {
         "base_experiment"  : "arome",
@@ -574,11 +585,15 @@ experiment_configurations = {
     "AllSky": {
         "base_experiment"  : "arome",
         "path_template"    : "/ment_arch2/aneduncheran/summer2026_fci_allsky00/%Y%m%d/%H/CLAEF00+%LLLL:00.grb2",
+        "grib_handles"     : {"lightning": [{'discipline': 0, 'parameterCategory': 17, 'parameterNumber': 4}],
+                              **grib_handles_fci},
         "color"            : "red"
     },
     "ClearSky": {
         "base_experiment"  : "arome",
         "path_template"    : "/ment_arch2/aneduncheran/summer2026_fci_clrsky00/%Y%m%d/%H/CLAEF00+%LLLL:00.grb2",
+        "grib_handles"     : {"lightning": [{'discipline': 0, 'parameterCategory': 17, 'parameterNumber': 4}],
+                              **grib_handles_fci},
         "color"            : "red"
     },
     "claef1k-enVar": {
