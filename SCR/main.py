@@ -22,6 +22,7 @@ import read_opera as opera
 import obs_from_db as obs
 import read_antilope as antilope
 import read_esp as esp
+import read_italian_radar
 import panel_plotter
 import ens_plotter
 import io_main as io
@@ -120,7 +121,8 @@ def parse_arguments():
         help = """select precip data set:
             INCA ........... INCA analysis over Austria
             INCA_Slovenia .. 5-minute INCA analysis over Slovenia (in ../OBS/INCA_Slovenia)
-            OPERA .......... OPERA analysis over Europ (MUST be in ../OBS!!)""")
+            OPERA .......... OPERA analysis over Europ (MUST be in ../OBS!!)
+            italian_radar .. hourly Italian radar composite (see read_italian_radar.py)""")
     parser.add_argument('--region', type=str, default='Austria',
         help = 'select region for plot')
     parser.add_argument('--name', '-n', type=str, default='',
@@ -466,6 +468,8 @@ def read_obs(start_date, end_date, data_list, args):
             data_list = antilope.read_ANTILOPE(data_list, start_date, end_date, args)
         elif args.verif_dataset == "ESP":
             data_list = esp.read_esp(data_list, start_date, end_date, args)
+        elif args.verif_dataset == "italian_radar":
+            data_list = read_italian_radar.read_italian_radar(data_list, start_date, end_date, args)
     elif args.parameter == "cma":
         # clouds are always verified against the SAF cloud mask, --verif_dataset only selects precip data sets
         args.verif_dataset = "SAF"
