@@ -2,10 +2,11 @@
 
 The input are hourly GRIB2 files italy_radar_YYYYMMDD_HH.grib, made from the
 5-minute radar files with accumulate_hourly.py (in /data/ita_radar). The file
-of hour HH covers the precipitation from HH:00 to HH+1:00 and holds the SUM of
-the 12 five-minute fields valid at HH:00, HH:05, ..., HH:55. These fields are
-precipitation RATES in kg m-2 s-1 (shortName rdpr), so the hourly amount in mm
-is that sum times the 300 s each five-minute field stands for.
+of hour HH covers the precipitation from HH:00 to HH+1:00 and holds the
+accumulation in kg m-2 (= mm) of that hour: the 12 five-minute precipitation
+rates valid at HH:00, HH:05, ..., HH:55, each times its 300 s. The GRIB header
+is copied from the 5-minute fields and still says kg m-2 s-1 (rdpr,
+"Precipitation rate from radar"), so it is not used to interpret the values.
 
 Grid points outside radar coverage are missing (9999 / bitmap) and stay
 missing (NaN). A grid point missing in any hour of the verification window is
@@ -23,8 +24,6 @@ logger = logging.getLogger(__name__)
 
 ITALIAN_RADAR_DIR = "/data/ita_radar/hourly"
 ITALIAN_RADAR_FILE = "italy_radar_{:%Y%m%d_%H}.grib"
-# seconds of precipitation each summed five-minute rate field stands for
-SECONDS_PER_FIELD = 300.
 # values marking missing grid points in the files
 MISSING_VALUE = 9999.
 
@@ -40,15 +39,11 @@ def read_hour(file_name):
     Returns (precip, lat, lon)."""
     with pygrib.open(file_name) as grbs:
         grb = grbs.message(1)
-        units = grb["units"]
-        if units != "kg m**-2 s**-1":
-            logger.warning(f"Italian radar {file_name} has units {units}, expected kg m**-2 s**-1 "
-                           f"(precipitation rate), converting it as a rate anyway")
         values = grb.values
         lat, lon = grb.latlons()
     data = np.ma.getdata(values).astype(np.float64)
     missing = np.ma.getmaskarray(values) | (data >= MISSING_VALUE) | (data < 0.)
-    precip = np.where(missing, np.nan, data * SECONDS_PER_FIELD)
+    precip = np.where(missing, np.nan, data)
     return precip, lat, lon
 
 
